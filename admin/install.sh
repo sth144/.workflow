@@ -225,7 +225,7 @@ update_home() {
 		rm -rf $BASE_ABS/stage/.keep
 
 		# unlock immutable files before overwriting
-		chflags nouchg ~/.claude/settings.json 2>/dev/null
+		[ "$OS" = "Darwin" ] && chflags nouchg ~/.claude/settings.json 2>/dev/null
 
 		# copy config build and utils to ~
 		$CP -rT $BASE_ABS/stage/docker/ ~/.config/docker
@@ -237,7 +237,7 @@ update_home() {
 		sudo $CP -rT $BASE_ABS/stage/bin/ /usr/local/bin/
 
 		# lock settings.json to prevent Open Island.app from overwriting it
-		chflags uchg ~/.claude/settings.json
+		[ "$OS" = "Darwin" ] && chflags uchg ~/.claude/settings.json
 
 		rm ~/.keep
 		rm ~/README.md
@@ -430,11 +430,19 @@ update_scratchpad_apps() {
 	# per-folder approvals have to be granted to it by hand. Stamp every clone with a
 	# hash of its inputs and rebuild only when an input changed, and sign with the
 	# certificate from scratchpad_identity_hash so a rebuild keeps those grants.
+	# Ad-hoc signatures change on every rebuild, so macOS also forgets Local Network
+	# and Automation grants. If the dedicated keychain identity is unavailable, fall
+	# back to the stable self-signed identity in the login keychain when it exists.
+	local uuid_tool="$(dirname "$0")/macho_set_uuid.py"
+	local stable_id="workflow-macm4 Code Signing"
 	local src_hash sign_id sign_args
-	src_hash="$(/usr/bin/shasum -a 256 "$alacritty/Contents/MacOS/alacritty" | cut -d' ' -f1)"
+	src_hash="$(/usr/bin/shasum -a 256 "$alacritty/Contents/MacOS/alacritty" "$uuid_tool" | /usr/bin/shasum -a 256 | cut -d' ' -f1)"
 	sign_id="$(scratchpad_identity_hash)"
 	if [ -n "$sign_id" ]; then
 		sign_args=(--sign "$sign_id" --keychain "$SCRATCHPAD_KEYCHAIN")
+	elif security find-certificate -c "$stable_id" >/dev/null 2>&1; then
+		sign_id="$stable_id"
+		sign_args=(--sign "$sign_id")
 	else
 		echo "  WARN: no stable signing identity; signing ad-hoc (TCC grants will not survive a rebuild)"
 		sign_args=(--sign -)
@@ -478,6 +486,9 @@ update_scratchpad_apps() {
 		/usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $label" "$app/Contents/Info.plist"
 		cp "$icns" "$app/Contents/Resources/alacritty.icns"
 		/usr/libexec/PlistBuddy -c "Add :WorkflowScratchpadStamp string $stamp" "$app/Contents/Info.plist"
+		# Must run before codesign: it rewrites the binary the signature covers.
+		"$uuid_tool" "$app/Contents/MacOS/alacritty" "$bundle_id" \
+			|| echo "  WARN: could not set a unique binary UUID for $label.app"
 
 		if codesign --force --deep "${sign_args[@]}" "$app" >/dev/null 2>&1; then
 			xattr -dr com.apple.quarantine "$app" 2>/dev/null || true
