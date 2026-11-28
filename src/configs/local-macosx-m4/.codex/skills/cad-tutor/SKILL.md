@@ -39,6 +39,23 @@ from a Rosetta shell.)
 Prefer these for anything about geometry, parameters, or scene structure — they
 give ground truth, not pixels.
 
+## 1b. Generate parts with text-to-cad (if available)
+
+If the text-to-cad plugin is installed (its `cad` MCP server and `$cad` skill are available), use it
+when the user wants a part *made* from a description, image, or drawing, rather than
+taught how to build it by hand. Skip this section if it's not available.
+
+- Load its `$cad` skill and follow it: it writes a build123d Python model and
+  exports STEP (and STL/3MF/GLB on request). Its sibling skills cover DXF,
+  engineering drawings, DFM, and off-the-shelf parts (`step-parts`).
+- Bring the result into the live app: FreeCAD → `execute_code` with
+  `import Import; Import.insert("<file>.step", App.ActiveDocument.Name)`;
+  Blender → import the GLB/STL with `execute_blender_code`.
+- Save the generated source and exports next to the project, under the CAD
+  storage paths below.
+- Generating and importing changes the model, so the read-only-first rule below
+  applies.
+
 ## 2. See the UI (screenshot)
 
 To reason about menus/buttons/panels, capture the app window and **open/read the

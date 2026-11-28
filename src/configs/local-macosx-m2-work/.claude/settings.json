@@ -195,6 +195,7 @@
   "permissions": {
     "allow": [
       "Bash",
+      "Bash(*)",
       "Read",
       "Write",
       "Edit",
@@ -203,6 +204,9 @@
       "Task",
       "WebFetch",
       "WebSearch",
+      "Task(*)",
+      "WebFetch(*)",
+      "WebSearch(*)",
       "NotebookEdit",
       "mcp__atlassian__*",
       "mcp__slack__*",
