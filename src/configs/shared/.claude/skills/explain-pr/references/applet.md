@@ -66,12 +66,25 @@ Best for PRs touching 4+ modules.
 
 Best when the change really is in the code and the reader needs to see it.
 
+- Follow the annotated diff rules in SKILL.md Step 5: real lines, unified form,
+  numbered markers in the code, notes in a column beside it.
 - One hunk per card, ordered by importance, not by file path.
-- Before and after side by side within the card. Six lines each, elided with
-  `…`.
-- A plain-language caption above each card saying what the change does.
+- Clicking a note highlights its line, and clicking a marked line highlights its
+  note.
 - Next/previous through the hunks. Show `Hunk 2 of 7`.
 - A "skip mechanical" toggle that filters to the hunks that change behaviour.
+
+### State stepper
+
+For a state machine found in Step 3 (see the State diagram rules in
+`infographic.md` for what to draw).
+
+- Draw the diagram once. Buttons below it fire the events ("press on overlay",
+  "release in dialog", "click"). Each press moves the highlight to the new state
+  and lights the transition it took.
+- Show the variable values for the current state beside the diagram.
+- A "Before" toggle runs the same events through the old machine, so the reader
+  sees where the two diverge.
 
 ### Review quiz
 
@@ -114,6 +127,12 @@ clicks nothing still sees the bug.
 
 Only show tabs for components that exist. A refactor with no bug has no "What
 broke" tab — lead with the structure map instead.
+
+A **Review** tab is always last. It lists the `review` items, change requests
+first. Each item shows a **Change request** label in the before colour or a
+**Comment** label in the caution colour, then `file:line`, the problem and the
+fix. With no items, the tab shows one line: "No change requests". Put the count
+of change requests as a badge on the tab.
 
 ## Palette
 
@@ -240,7 +259,12 @@ const prData = {
     { question: "...", options: ["..."], correct: 0, explanation: "..." }
   ],
 
-  notes: [ { text: "...", kind: "risk|inferred|followup" } ]
+  notes: [ { text: "...", kind: "risk|inferred|followup" } ],
+
+  review: [                       // SKILL.md Step 8; empty array = "No change requests"
+    { kind: "change|comment", path: "...", line: 0,
+      problem: "...", fix: "...", evidence: "..." }
+  ]
 };
 ```
 

@@ -10,9 +10,9 @@ the code now does differently.
 
 - **No first or second person.** No "you", "your", "I", "we". No author or
   reviewer names — attribute to "the review", not to a person.
-- **Behaviour over mechanics.** Show what the program does differently. Code
-  appears only where the change is the point, and then as the smallest excerpt
-  that carries it.
+- **Behaviour first, then the code.** The visuals show what the program does
+  differently. Annotated diffs then show the lines that do it (see Annotated
+  diff).
 - **Mark inference.** Anything not evidenced by the diff gets the caution colour
   and a word like "inferred" or "not recorded".
 - Date it, name the PR and the base ref in the footer, and give the commit sha.
@@ -20,14 +20,15 @@ the code now does differently.
 
 ## Page plan
 
-One page is the target. Two is common. Beyond three, the PR is too big for one
-artefact — split by concern and say so.
+Two or three pages is normal. Beyond five, the PR is too big for one artefact —
+split by concern and say so.
 
 | Page | Content |
 |---|---|
 | 1 | Title bar, one-paragraph summary, the lead visual for the change kind, change map |
 | 2 | Supporting mechanism — call path, data shape, step chain |
-| 3 | Review notes, risk, what is not covered |
+| 2–4 | Key changes in code — annotated diffs, two or three cards per page |
+| last | Review notes (SKILL.md Step 8), then what is not covered |
 
 Lead with the lead visual. For a bug fix that means the failure trace sits above
 the fold, not after the file list.
@@ -96,11 +97,12 @@ Pick the form from the content, not for variety.
 | Which files and modules moved | Change map — see below |
 | A new capability the user can now reach | Step chain, one box per user-visible step |
 | Order of calls through the code | Sequence lanes, one lane per module, arrows between |
+| States and the events that move between them | State diagram — see below |
 | A changed payload, schema, or record | Side-by-side field tables, changed rows tinted |
 | Cost before and after | Paired horizontal bars with the measured numbers on them |
 | An exposure and where it is now blocked | Attack path, with a barrier glyph at the fix |
 | Two approaches that were weighed | Contrast cards, different top-border colours |
-| Risk, gaps, follow-ups | Callout list, caution colour on the lead phrase |
+| Review notes | Callout list. Each item: a **Change request** or **Comment** label, `file:line`, the problem, the fix. Change requests in the before colour, comments in the caution colour |
 
 ### Failure trace — the signature visual
 
@@ -143,6 +145,33 @@ before lane with a single caution-coloured box reading what is known — the
 reported symptom — and state that the cause is not recorded. Never draw a trace
 you cannot support.
 
+### State diagram
+
+For a state machine found in Step 3, explicit or implicit.
+
+- **One box per reachable state.** Name it in plain words ("Pressed on
+  overlay"). Under the name, in small monospace, put the variable values that
+  define it (`pressed=T released=F`). Flag combinations that cannot occur get
+  no box. Say so in a line under the diagram.
+- **One arrow per transition.** Label it with the event and its guard: "release
+  on overlay". Put the action after a slash: "click / no close". Collapse "any
+  other event leaves the state alone" into one line under the diagram instead
+  of drawing self-loops.
+- **Colour by change.** States and transitions the PR adds: after colour.
+  Removed: before colour, dashed. Unchanged: ink. When the whole machine is new,
+  draw the structure in ink and use the after colour for the transition that
+  carries the fix.
+- **Mark the bug's path.** Give the transition or state at the heart of the bug
+  a short tag in the before colour ("the reported bug: closed before").
+- **Show the old machine** when the PR changes it, smaller, above the new one.
+  When the old code had no state, draw that as one strip: a single state and
+  the one event that left it.
+- **Route arrows as right-angled polylines** along clear channels. Diagonal
+  arrows collide with labels. Leave a channel of 30 units or more between
+  boxes for labels.
+- **Trace each arrow to the code.** Every transition must match a line that
+  sets the state. An arrow with no matching line is a guess. Remove it.
+
 ### Change map
 
 Answers "where did this land" in one glance.
@@ -156,17 +185,61 @@ Answers "where did this land" in one glance.
   one grey block labelled "mechanical", with the total. Do not give them area
   proportional to their line count — they will swamp the real change.
 
-### Code excerpts
+### Annotated diff
 
-Use them sparingly, and only where the change *is* the code.
+The rules for which hunks to pick and how to annotate them are in SKILL.md
+Step 5. This is the print layout.
 
-- Before and after side by side, never a unified diff with `+`/`-` markers.
-- Six lines each, maximum. Elide with `…` and keep the lines that matter.
-- Tint the changed lines only: before in `#fff8f4`, after in `#ecfdf5`.
-- A caption under each pair saying what the change does, in behaviour terms.
-- Never paste a hunk header or a line number gutter. They are noise here.
+```
+┌ path/to/file.ts · changed ─────────────────────────────────────────────┐
+│ Effect in one sentence.                                                │
+├──────────────────────────────────────────┬─────────────────────────────┤
+│      context line                        │                             │
+│ − ①  removed line            (#fff8f4)   │ ① What this line does, and  │
+│ +    added line              (#ecfdf5)   │   why it matters.           │
+│   ⋯ 12 unchanged lines                   │                             │
+│ + ②  added line                          │ ② …                         │
+└──────────────────────────────────────────┴─────────────────────────────┘
+```
 
-## Verify — four checks, none optional
+- One CSS grid per card, four columns: `−`/`+` gutter, marker, code, note.
+  About 60 % code and 40 % notes. Code at 8pt, `white-space: pre-wrap`.
+- Each code line is three cells on its own grid row. Tint all three cells.
+- Each note is one cell in column 4. It starts on its marker's row and spans
+  down to the next marker's row (`grid-row: 5 / 9`). The note stays level with
+  its line, and a long note grows only the rows it spans.
+- An elision row spans columns 1–3, in muted italic on the panel tint.
+- Gutter signs in the before and after colours. Markers are small filled
+  circles in the primary colour with a white number, in the code gutter and on
+  the note.
+- Never paste a hunk header (`@@ … @@`). Line numbers are optional.
+- Keep notes short, two or three lines in the note column. A long note on a
+  marker followed by few rows stretches the code with blank space.
+- `break-inside: avoid` on each card. A card that does not fit on the page goes
+  to the next one. It is never split.
+- Generate the cards with a script that reads the lines from the diff, or check
+  each typed line against the diff afterwards (Verify check 4).
+
+```css
+.dg { display:grid; grid-template-columns:14px 18px minmax(0,1.45fr) minmax(0,1fr); }
+.dg .c { font:8pt/1.5 ui-monospace, Menlo, monospace; white-space:pre-wrap; word-break:break-word; }
+.dg .add { background:#ecfdf5; } .dg .g.add { color:#059669; }
+.dg .del { background:#fff8f4; } .dg .g.del { color:#c2410c; }
+.dg .n { grid-column:4; border-left:1px solid #d9e0e8; padding:2px 8px 6px; font-size:8.8pt; }
+```
+
+```html
+<div class="dg">
+  <div class="g del" style="grid-row:1">−</div><div class="m del" style="grid-row:1"><span class="mk">1</span></div>
+  <div class="c del" style="grid-row:1">old line</div>
+  <div class="g add" style="grid-row:2">+</div><div class="m add" style="grid-row:2"></div>
+  <div class="c add" style="grid-row:2">new line</div>
+  <div class="gap" style="grid-row:3;grid-column:1/4">⋯ 12 unchanged lines</div>
+  <div class="n" style="grid-row:1/4"><span class="mk">1</span> What changed, and why it matters.</div>
+</div>
+```
+
+## Verify — six checks, none optional
 
 **1. Measure every page before rendering.**
 
@@ -206,7 +279,17 @@ Then Read `p1.png`. Recurring faults:
 - **A caption repeating a label already on the diagram.** Delete one. Duplicated
   text is what forces connectors into collisions.
 
-**3. Check for pronouns and names.**
+**3. Check that every new name is defined.** List the identifiers the PR adds
+(new files, exported functions, classes, directives, hooks, config keys). Grep
+the HTML for each one. Where it first appears, the text must say what it is and
+what it does. A name used only in a label or a change map does not count as
+defined.
+
+**4. Check that the code is real.** For every annotated diff, grep the PR diff
+for one changed line from that card. A line that does not match means the card
+was retyped or paraphrased. Copy it again from the diff.
+
+**5. Check for pronouns and names.**
 
 ```bash
 grep -oniE "\b(you|your|I|we|our|my)\b" source.html
@@ -215,6 +298,6 @@ grep -oniE "\b(you|your|I|we|our|my)\b" source.html
 Then read the author and reviewer names out of the PR metadata and grep for each
 one.
 
-**4. Read it as a stranger.** Cover the diff. Read the PDF. If you cannot say
+**6. Read it as a stranger.** Cover the diff. Read the PDF. If you cannot say
 what was broken and what now happens instead, the artefact has failed its one
 job — rebuild the failure trace before shipping it.

@@ -1,6 +1,6 @@
 ---
 name: code-review-agent
-description: A code review specialist. Use when the user asks to review code, check a PR, audit a module, or says "review this", "check this code", "code review", "what do you think of this code".
+description: A code review specialist. Use when the user asks to review local code, audit a module, or says "check this code", "code review", "what do you think of this code". For a Bitbucket or GitHub PR URL, use the explain-pr skill instead.
 tools: Read, Glob, Grep, Bash
 model: sonnet
 ---
