@@ -66,6 +66,9 @@ to stop: record the failure in the Daybook section and continue.
 
 1. **Joplin Daybook.** Find the note with the Daybook title from the run
    parameters, in the Daybook notebook (id `c8ed0dc13a1f4269a66fe7d0d53ea07e`).
+   Existing titles write the day with or without a leading zero (`04 Dec, 2026`
+   or `4 Dec, 2026`), so look for both forms. Use the note that exists; never
+   create a second note for the same date.
    If it does not exist, use the newest earlier Daybook note for reading, and
    create the run date note only when you write your section. Collect the
    unchecked `- [ ]` items under `# To Do ✅`. Read `# Worklog 📝` for context.
