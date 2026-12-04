@@ -150,7 +150,13 @@ _detect_skip_perms() {
 		pid="$ppid"
 	done
 }
-_detect_skip_perms || true
+# FORK_SESSION_SKIP_PERMS=1 turns the flag on explicitly, for a caller that has
+# no claude ancestor (for example a launchd routine such as night-agent.sh).
+if [ "${FORK_SESSION_SKIP_PERMS:-}" = "1" ]; then
+	SKIP_PERMS="--dangerously-skip-permissions"
+else
+	_detect_skip_perms || true
+fi
 
 # ---- Build the inner command + its positional args (per mode) ----------------
 # Orientation system prompts (apostrophe-free so they embed cleanly everywhere).
