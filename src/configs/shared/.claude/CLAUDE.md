@@ -251,5 +251,6 @@ Use these rules when you must automate a browser (E2E tests, visual verification
 
 - Branch names: Use the `feature/`, `fix/`, `docs/`, or `refactor/` prefix.
 - Keep each commit atomic and focused on one change.
+- When I tell you to commit, include all the changes in the working tree, not only your changes. Use a separate commit for each change that is not related. Leave out only the files that are a security risk (for example secrets, tokens, or credentials). Tell me which files you left out.
 - Write descriptive commit messages. Explain _why_ you made the change, not only _what_ you changed.
 - After you push to a branch that has an open PR, make sure that the PR description agrees with the changes.
