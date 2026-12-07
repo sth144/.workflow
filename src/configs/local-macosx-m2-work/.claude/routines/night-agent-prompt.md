@@ -127,6 +127,25 @@ Each item gets its own subfolder: `<output folder>/<NN>-<short-slug>/`.
    what you verified, and what you did not verify. Never mark it ready for
    review.
 
+### PRs where I am newly a reviewer
+
+Do this each night, before the ranked list. It does not depend on the rank.
+
+1. List the OPEN Bitbucket PRs in workspace `lab7io` that name me as a reviewer.
+2. Read `explained-prs.txt` in the parent of the output folder (for example
+   `~/Drawer/night-agent/explained-prs.txt`). It has one PR URL per line. A PR
+   that is not in the file is new.
+3. If the file does not exist, this is the first run. Write every listed PR to
+   the file, except the PRs created in the last 24 hours. Only those are new.
+4. For each new PR, newest first, at most 5 per night: run the `explain-pr`
+   skill with the arguments `<PR URL> applet`, so that it does not ask for the
+   format. The skill saves the page under `~/Drawer/pr-explainers/`.
+5. After each one, add the PR URL to `explained-prs.txt` and write a Daybook
+   entry with the page path and the review notes from the skill.
+
+The review notes stay in the page and the Daybook. Do not post them: the hard
+limits forbid PR comments, approvals and change requests.
+
 ### Other items
 
 Do research that helps me understand the problem and how to tackle it: what the
