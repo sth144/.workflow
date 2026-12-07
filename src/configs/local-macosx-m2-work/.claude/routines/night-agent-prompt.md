@@ -138,12 +138,12 @@ Do this each night, before the ranked list. It does not depend on the rank.
 3. If the file does not exist, this is the first run. Write every listed PR to
    the file, except the PRs created in the last 24 hours. Only those are new.
 4. For each new PR, newest first, at most 5 per night: run the `explain-pr`
-   skill with the arguments `<PR URL> applet`, so that it does not ask for the
-   format. The skill saves the page under `~/Drawer/pr-explainers/`.
+   skill with the arguments `<PR URL> pdf`, so that it does not ask for the
+   format. The skill saves the PDF under `~/Drawer/pr-explainers/`.
 5. After each one, add the PR URL to `explained-prs.txt` and write a Daybook
-   entry with the page path and the review notes from the skill.
+   entry with the PDF path and the review notes from the skill.
 
-The review notes stay in the page and the Daybook. Do not post them: the hard
+The review notes stay in the PDF and the Daybook. Do not post them: the hard
 limits forbid PR comments, approvals and change requests.
 
 ### Other items
