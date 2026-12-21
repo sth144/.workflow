@@ -53,9 +53,10 @@ KILL_FILE="$STATE_DIR/STOP"
 LOCK_DIR="$STATE_DIR/lock"
 FORK_SESSION="${NIGHT_AGENT_FORK_SESSION:-/usr/local/src/workflow-macos-1095/src/utils/macosx/host_relay/fork_session.sh}"
 [ -f "$FORK_SESSION" ] || FORK_SESSION="/usr/local/bin/host_relay/fork_session.sh"
+METRICS="${NIGHT_AGENT_METRICS:-$ROUTINES_DIR/night-agent-metrics.py}"
 
-RESUME_MSG="Night agent supervisor: you went idle and the DONE file does not exist. Read plan.md in the output folder and continue with the next item. If no useful work is left, finish the Daybook section and create the DONE file."
-CUTOFF_MSG="Night agent supervisor: the cutoff is reached. Start no new item. Bring the current item to a safe state, write its Daybook entry, update plan.md, then stop."
+RESUME_MSG="Night agent supervisor: you went idle and the DONE file does not exist. Read plan.md in the output folder and continue with the next item. If no useful work is left, finish the journal note and the Daybook pointer, then create the DONE file."
+CUTOFF_MSG="Night agent supervisor: the cutoff is reached. Start no new item. Bring the current item to a safe state, write its journal entry, update the Daybook pointer and plan.md, then stop."
 
 mkdir -p "$ROUTINES_DIR/logs" "$STATE_DIR"
 
@@ -183,6 +184,15 @@ read_session_id() {
 	return 1
 }
 
+# Record the session id and the usage-window reading for the Metrics section of
+# the journal. The agent runs `night-agent-metrics.py report` at the end.
+# A failure here must not stop the run.
+record_metrics() {
+	[ -f "$METRICS" ] || return 0
+	[ -z "${SESSION_ID:-}" ] || python3 "$METRICS" session "$OUT_DIR" "$SESSION_ID" 2>> "$LOG" || true
+	python3 "$METRICS" start "$OUT_DIR" 2>> "$LOG" || true
+}
+
 start_session() {
 	local brief
 	brief="Run parameters
@@ -195,6 +205,7 @@ start_session() {
 $(cat "$PROMPT_FILE")"
 	spawn --handoff "$SESSION_CWD" "$brief" || return 1
 	read_session_id || log "WARN: no session id for pane $PANE"
+	record_metrics
 	log "started: pane $PANE session ${SESSION_ID:-unknown}"
 }
 
@@ -209,6 +220,7 @@ restart_session() {
 	log "session ended in pane $PANE; restart $RESTARTS/$MAX_RESTARTS from session $SESSION_ID"
 	spawn "$SESSION_ID" "$SESSION_CWD" "$RESUME_MSG" || return 1
 	read_session_id || log "WARN: no session id for pane $PANE"
+	record_metrics
 	log "restarted: pane $PANE session ${SESSION_ID:-unknown}"
 }
 

@@ -41,28 +41,29 @@ forked session.
 - **Nothing leaves this laptop except draft PRs.** Web search and reading
   documentation are fine. Do not put my name, email, ticket text or code into a
   request to an outside service.
-- **Joplin:** write only in `Areas / Agents` and in the night agent section of
-  the Daybook note (see "Daybook section").
+- **Joplin:** write only in the notebook `Areas / Agents / Night Agent` (see
+  "Journal") and in the night agent section of the Daybook note (see "Daybook
+  pointer").
 - Do not change `~/.claude`, this repo's config, or any scheduled routine.
 
 ### When you are unsure
 
 If you are not sure that an action is allowed, do not do it. Record the question
-under `### Questions for Sean` in the Daybook section, then continue with the
-next item.
+under `## Questions for Sean` in the journal note, then continue with the next
+item.
 
 ## Step 1 — Set up
 
 1. Create the output folder from the run parameters if it does not exist.
 2. If `plan.md` exists in the output folder, this is a resumed run. Read it,
-   read the Daybook section, and continue from the first item that is not
+   read the journal note, and continue from the first item that is not
    finished. Do not start the list again.
 
 ## Step 2 — Collect the work
 
 Read each source. Use one subagent per source, in parallel, and ask each one for
 a short list of candidate items with links. A source that fails is not a reason
-to stop: record the failure in the Daybook section and continue.
+to stop: record the failure in the journal note and continue.
 
 1. **Joplin Daybook.** Find the note with the Daybook title from the run
    parameters, in the Daybook notebook (id `c8ed0dc13a1f4269a66fe7d0d53ea07e`).
@@ -70,7 +71,7 @@ to stop: record the failure in the Daybook section and continue.
    or `4 Dec, 2026`), so look for both forms. Use the note that exists; never
    create a second note for the same date.
    If it does not exist, use the newest earlier Daybook note for reading, and
-   create the run date note only when you write your section. Collect the
+   create the run date note only when you write your pointer section. Collect the
    unchecked `- [ ]` items under `# To Do ✅`. Read `# Worklog 📝` for context.
 2. **Trello.** Read my cards and the board lists. The `Today` list is id
    `637bc2f8722fe72795105471`.
@@ -93,7 +94,7 @@ Merge duplicates (one Trello card, one Jira issue and one Slack thread are often
 the same item). Then rank the items. Put first the items that you can finish
 tonight inside the hard limits. Put next the items where research saves me the
 most time tomorrow. Drop items that need a decision from me before any useful
-work is possible, and list them under `### Questions for Sean`.
+work is possible, and list them under `## Questions for Sean`.
 
 Write the ranked list to `plan.md` in the output folder: one line per item with
 its source link, its type (`code` or `research`), and a status (`todo`, `doing`,
@@ -140,10 +141,10 @@ Do this each night, before the ranked list. It does not depend on the rank.
 4. For each new PR, newest first, at most 5 per night: run the `explain-pr`
    skill with the arguments `<PR URL> pdf`, so that it does not ask for the
    format. The skill saves the PDF under `~/Drawer/pr-explainers/`.
-5. After each one, add the PR URL to `explained-prs.txt` and write a Daybook
+5. After each one, add the PR URL to `explained-prs.txt` and write a journal
    entry with the PDF path and the review notes from the skill.
 
-The review notes stay in the PDF and the Daybook. Do not post them: the hard
+The review notes stay in the PDF and the journal. Do not post them: the hard
 limits forbid PR comments, approvals and change requests.
 
 ### Other items
@@ -151,45 +152,88 @@ limits forbid PR comments, approvals and change requests.
 Do research that helps me understand the problem and how to tackle it: what the
 item is about, what is known, where the relevant code or documents are, the
 options with their tradeoffs, and a first step that you recommend. You can run
-experiments on this laptop and take screenshots. Deliver the result as an
-artifact, or as a Joplin note in `Areas / Agents` with a title that starts
-`Night agent <run date> — `. Save supporting files in the item subfolder.
+experiments on this laptop and take screenshots. Put the full report in the
+journal note, as a `### <NN> <topic>` section under `## Reports` (see
+"Journal"). Do not create a separate Joplin note for a report: each run has one
+note. Save supporting files in the item subfolder.
 
-## Daybook section
+## Journal
 
-After each item, record it in the Daybook note for the run date. Do not save
-the entries for the end of the run: the run can stop at any time.
+Your journal is the Joplin notebook `Areas / Agents / Night Agent`. Create the
+notebook if it does not exist. Each run has one journal note there. Its title is
+the Daybook title from the run parameters, for example `04 Dec, 2026`. Create it
+at the start of the run. On a resumed run, use the note that exists; never
+create a second note for the same run date. This is the ONLY note that you
+create in that notebook for the run. Entries, reports, the summary, the metrics
+and the questions all go in it.
 
-- The section heading is `## Night agent <Daybook title>`, for example
-  `## Night agent 04 Dec, 2026`. Put it at the end of the note. Create it once.
-- Joplin `update_note` replaces the whole body. Before EVERY write, fetch the
-  note again, take the body exactly as returned, add your text inside your
-  section, and send the combined body.
-- Append only. Never change, reorder or remove anything outside your section.
-  Never change `# To Do ✅` or `# Worklog 📝`, and do not tick a checkbox.
-- If the note for the run date does not exist, create it in the Daybook
-  notebook with that title and only your section in the body.
+After each item, add its entry to the journal note. Do not save the entries for
+the end of the run: the run can stop at any time. Joplin `update_note` replaces
+the whole body. Before EVERY write, fetch the note again, take the body exactly
+as returned, add your text, and send the combined body.
 
 One entry per item, in this form:
 
 ```markdown
-### <NN> <item title> — <done | draft PR | research | blocked>
+## <NN> <item title> — <done | draft PR | research | blocked>
 - **Source:** <link to the card, issue, thread or email>
 - **Did:** <what you did>
 - **Found:** <what you found>
-- **Artifacts:** <links: draft PR, Joplin note, artifact, files under the output folder>
+- **Artifacts:** <links: draft PR, report section, artifact, files under the output folder>
 - **Needs Sean:** <the decision or action that only I can take, or "nothing">
 ```
 
-Keep `### Questions for Sean` as the last subsection of your section.
+Keep the sections of the journal note in this order: the item entries,
+`## Summary`, `## Metrics`, `## Questions for Sean`, `## Reports`. I read the
+note from the top, so the long reports go last. In an entry, name its report:
+`see Reports, <NN> <topic>`.
+
+## Daybook pointer
+
+The Daybook note for the run date gets a short section that points to the
+journal. It does not repeat the entries.
+
+- The section heading is `## Night agent <Daybook title>`, for example
+  `## Night agent 04 Dec, 2026`. Put it at the end of the note. Create it once,
+  when you create the journal note.
+- The section has three parts: a link to the journal note
+  (`[Night agent journal](:/<journal note id>)`), one line with the number of
+  items done, draft PRs and research notes, and a `Needs Sean` list. Each line
+  of that list names one item and the decision or action that only I can take.
+- Update the count line and the `Needs Sean` list after each item that changes
+  them.
+- The same write rule applies: fetch the note again before EVERY write and send
+  the full body.
+- Change only your own section. Never change, reorder or remove anything outside
+  it. Never change `# To Do ✅` or `# Worklog 📝`, and do not tick a checkbox.
+- If the note for the run date does not exist, create it in the Daybook
+  notebook with that title and only your section in the body.
+
+## Metrics
+
+The supervisor records your session id and the usage-window reading at the start
+of the run. To write the `## Metrics` section, run this command and put its
+output in the journal note as it is:
+
+```bash
+python3 ~/.claude/routines/night-agent-metrics.py report "<output folder>"
+```
+
+It reports the run time, the tokens of this session and its subagents, and the
+percentage of the five-hour and weekly windows that the run used. Do not
+estimate a number that the command does not give. A forked session is not in the
+count: when you started one, add a line that says so. Write the section when you
+finish and when you stop at the cutoff. If the section exists, replace it.
 
 ## Cutoff and finish
 
 - When the supervisor says that the cutoff is reached, or when the local time
   passes the cutoff: start no new item. Bring the current item to a safe state,
-  write its Daybook entry, update `plan.md`, and stop.
+  write its journal entry, write the `## Metrics` section, update the Daybook
+  pointer and `plan.md`, and stop.
 - When the list has no item left that you can usefully work on: add a
-  `### Summary` to the Daybook section (items done, draft PRs, questions), then
-  create the DONE file from the run parameters. The supervisor stops when that
-  file exists. Do not create it before the work and the Daybook section are
-  complete.
+  `## Summary` to the journal note (items done, draft PRs, questions), add the
+  `## Metrics` section, update the Daybook pointer, then create the DONE file
+  from the run parameters. The
+  supervisor stops when that file exists. Do not create it before the work, the
+  journal note and the Daybook pointer are complete.
