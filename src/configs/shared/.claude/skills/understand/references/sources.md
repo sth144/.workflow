@@ -70,14 +70,14 @@ Project key is `APPS`.
 
 ## Confluence
 
-Tools: `mcp__atlassian__searchConfluenceUsingCql`, `mcp__atlassian__getConfluencePage`.
+Tools: `mcp__atlassian__searchConfluence`, `mcp__atlassian__getConfluenceContent`.
 
 ```
 text ~ "<topic>" AND type = page ORDER BY lastmodified DESC
 space = "ENG" AND text ~ "<topic>"
 ```
 
-`getConfluencePageDescendants` pulls a whole doc tree when the topic has its own
+`getConfluenceContentDescendants` (run it with `mcp__atlassian__executeRead`) pulls a whole doc tree when the topic has its own
 page hierarchy. Prefer it over many single-page fetches.
 
 ---

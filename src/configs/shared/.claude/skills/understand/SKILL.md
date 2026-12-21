@@ -2,7 +2,7 @@
 name: understand
 description: Build the user's understanding of a topic. Researches it across Slack, Jira, Confluence, Egnyte, Joplin and local files, gives a terse map, then interviews the user to find what they have wrong. Keeps a short Joplin note focused on those gaps. Use when the user says "help me understand X", "get me up to speed on", "what's going on with X", "how does X relate to Y", or is preparing for a meeting or delivery on something they do not fully grasp.
 argument-hint: <what you want to understand>
-allowed-tools: Read, Grep, Glob, Bash, Agent, mcp__joplin__search_notes, mcp__joplin__get_note, mcp__joplin__create_note, mcp__joplin__update_note, mcp__joplin__list_notebooks, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__getJiraIssue, mcp__atlassian__searchConfluenceUsingCql, mcp__atlassian__getConfluencePage
+allowed-tools: Read, Grep, Glob, Bash, Agent, mcp__joplin__search_notes, mcp__joplin__get_note, mcp__joplin__create_note, mcp__joplin__update_note, mcp__joplin__list_notebooks, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__getJiraIssue, mcp__atlassian__searchConfluence, mcp__atlassian__getConfluenceContent
 ---
 
 # Understand
