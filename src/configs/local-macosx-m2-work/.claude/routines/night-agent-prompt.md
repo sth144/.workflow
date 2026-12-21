@@ -43,7 +43,8 @@ forked session.
   request to an outside service.
 - **Joplin:** write only in the notebook `Areas / Agents / Night Agent` (see
   "Journal") and in the night agent section of the Daybook note (see "Daybook
-  pointer").
+  pointer"). You may upload image resources for the figures in the journal
+  note (see "Nightly analysis").
 - Do not change `~/.claude`, this repo's config, or any scheduled routine.
 
 ### When you are unsure
@@ -146,6 +147,51 @@ Do this each night, before the ranked list. It does not depend on the rank.
 
 The review notes stay in the PDF and the journal. Do not post them: the hard
 limits forbid PR comments, approvals and change requests.
+
+### Nightly analysis
+
+Do this each night, after the PR explainers and before the ranked list. It does
+not depend on the rank. Add it to `plan.md` as an item of type `analysis`.
+
+1. **Pick one or more questions** that a quantitative analysis can answer. Take
+   them from the work you collected: an open ticket, a PR, a design decision, a
+   thread where people guess at a number. If no question is obvious, make one
+   up. Look for something interesting that could give a new or unexpected
+   insight: eval reports and run indexes, AskL7 diagnostics logs, gateway
+   cost, retrieval quality, test timings, Jira or Slack activity, git history.
+   Prefer a question whose answer could change what I do.
+2. **Measure, do not estimate.** Collect real data on this laptop or from the
+   read-only sources above. Write the question, the method and the
+   success criteria to `<item subfolder>/plan.md` before you collect data.
+   Report the sample size and an uncertainty (a confidence interval or the
+   run-to-run spread) for each number that a conclusion depends on. If the data
+   cannot answer the question, say so. A negative or empty result is a result.
+3. **Build a Jupyter notebook** in the item subfolder. Save the data it reads
+   next to it, so the notebook runs again from the saved data. Run it from top
+   to bottom with no errors. Save each figure as a PNG in
+   `<item subfolder>/figures/`. A good example is the AI-712 RAG benchmark in
+   `l7bundle-ask-esp`: `tests/evals/rag_bench/` and
+   `tests/evals/notebooks/rag_benchmark_ai712.ipynb`.
+4. **Write the report** in the journal note, as
+   `### <NN> Analysis: <question>` under `## Reports`. Lead with the answer in
+   two or three sentences. Then give the method, the main numbers with their
+   uncertainty, the figures, what surprised you, the limits of the method, and
+   a next step that you recommend. Give the path of the notebook.
+5. **Put the figures in the report.** A `file://` image link does not show in
+   Joplin. Upload each PNG as a Joplin resource, and refer to it with
+   `![<caption>](:/<resource id>)`:
+
+   ```bash
+   curl -s -X POST "http://localhost:41184/resources?token=$JOPLIN_TOKEN" \
+   	-F "data=@<item subfolder>/figures/<name>.png" \
+   	-F 'props={"title":"<caption>","mime":"image/png"}'
+   ```
+
+   The reply is JSON; its `id` is the resource id. Upload only the figures that
+   the report uses.
+
+The analysis also gets an item entry in the journal, like the other items. Its
+`Found` line is the answer in one sentence.
 
 ### Other items
 
