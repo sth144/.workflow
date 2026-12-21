@@ -163,16 +163,21 @@ fi
 FORK_ORIENT="You are an autonomous FORKED Claude Code session. You were branched from a parent conversation whose transcript you have inherited as BACKGROUND CONTEXT ONLY. You are NOT the parent session and you MUST NOT resume or continue the parent prior in-progress activity (for example an interactive interview, a ritual, or whatever task the parent was working on). Your one and only objective is the task given in the first user message. Use the inherited history purely as reference. Work autonomously and proactively; do not wait for further instructions to begin."
 HANDOFF_ORIENT="You are an autonomous Claude Code worker session spawned to complete one specific task. You have NO prior conversation history; everything you need to know is in the first user message, which is a self-contained brief. You are NOT continuing anyone elses session. Work autonomously and proactively to complete the task; do not wait for further instructions to begin."
 
+# The pane gets the tmux server environment, not the caller's, and `bash -lc`
+# does not read ~/.bashrc. So the worker loads the ~/.env* secrets itself
+# (JOPLIN_TOKEN, TRELLO_*); without them the MCP servers start with no token.
+LOAD_ENV='[ -f /usr/local/bin/os/source_env_files.sh ] && . /usr/local/bin/os/source_env_files.sh; '
+
 # Args are passed via tmux/execvp (no shell re-parsing), so quoting is preserved.
 # The trailing skip-perms arg is referenced UNQUOTED in the claude invocation so
 # an empty value contributes no argument and the flag (a single token) passes clean.
 if [ "$MODE" = "handoff" ]; then
 	# $1=cwd $2=orient $3=task $4=skip-perms. Fresh session, no resume.
-	INNER_BODY='cd "$1" || exit 1; exec claude $4 --append-system-prompt "$2" "$3"'
+	INNER_BODY="$LOAD_ENV"'cd "$1" || exit 1; exec claude $4 --append-system-prompt "$2" "$3"'
 	INNER_ARGS=("$CWD" "$HANDOFF_ORIENT" "$TASK" "$SKIP_PERMS")
 else
 	# $1=cwd $2=session $3=orient $4=task $5=skip-perms. Resume + fork; task optional.
-	INNER_BODY='cd "$1" || exit 1; if [ -n "$4" ]; then exec claude --resume "$2" --fork-session $5 --append-system-prompt "$3" "$4"; else exec claude --resume "$2" --fork-session $5; fi'
+	INNER_BODY="$LOAD_ENV"'cd "$1" || exit 1; if [ -n "$4" ]; then exec claude --resume "$2" --fork-session $5 --append-system-prompt "$3" "$4"; else exec claude --resume "$2" --fork-session $5; fi'
 	INNER_ARGS=("$CWD" "$SESSION" "$FORK_ORIENT" "$TASK" "$SKIP_PERMS")
 fi
 
