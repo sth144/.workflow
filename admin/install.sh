@@ -298,6 +298,13 @@ update_launchagents() {
 	for plist in "$BASE_ABS/stage/Library/LaunchAgents/com.workflow."*; do
 		[ -f "$plist" ] || continue
 		label=$(basename "$plist" .plist)
+		# bootout stops a running job (it killed the night agent supervisor
+		# mid-run), so reload only a plist that changed.
+		if cmp -s "$plist" "$AGENTS_DIR/$(basename "$plist")" &&
+			launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1; then
+			echo "  unchanged: $label"
+			continue
+		fi
 		# Unload if already loaded (ignore errors for agents not yet registered)
 		launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
 		cp "$plist" "$AGENTS_DIR/"
