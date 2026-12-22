@@ -47,14 +47,19 @@ run date in the Daybook format (`DD Mon, YYYY`, with or without a leading zero).
 
 1. Find the newest note in that notebook. Use it only if its date is at most 3
    days before today (a Friday run serves Monday). Otherwise skip this step.
-2. Read the whole note: the item entries (`Did`, `Found`, `Artifacts`, `Needs
-   Sean`), `## Summary`, `## Questions for Sean` and `## Reports`.
+2. Read the whole note: `## Read this first`, `## Questions for Sean`, the item
+   entries (`Did`, `Found`, `Artifacts`, `Needs Sean`), `## Summary` and
+   `## Reports`. Bring up the `Read this first` findings before the others.
 3. Match each entry to a to-do item where you can: by Jira key, PR link, Trello
    card or title. Keep the entries and questions that match no to-do item as
    well; they come up at the end of the walk.
 
-Read only. Never change the journal note. If the notebook or the note does not
-exist, say nothing about it and carry on — the interview works without it.
+If no recent note exists, look for `~/Drawer/night-agent/<YYYY-MM-DD>/journal-fallback.md`
+(last 3 days). The night agent writes it when Joplin is down. Use it as the
+journal, and tell me in one line that Joplin was down during the run.
+
+Read only. Never change the journal note. If neither the note nor the fallback
+file exists, say nothing about it and carry on — the interview works without it.
 
 ## Step 2 — Show the list, then walk it
 

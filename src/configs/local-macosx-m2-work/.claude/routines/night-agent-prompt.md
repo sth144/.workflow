@@ -89,12 +89,40 @@ to stop: record the failure in the journal note and continue.
 6. **Email.** Use the `google-docs` server (`listMessages`, `getMessage`). Read
    the last 24 hours of the inbox, and the starred messages.
 
+## Step 2b — Revisit unfinished threads
+
+Do this step when Step 2 gives fewer than 3 items that you can work on tonight.
+Look further back for work that I started and did not finish. Use one subagent
+per source, as in Step 2.
+
+1. **Earlier Daybook notes** (last 30 days). Unchecked `- [ ]` items that are
+   not on the run date note, and `# Worklog 📝` lines that say a task started
+   but not that it ended.
+2. **Earlier night agent journals** (notebook `Areas / Agents / Night Agent`).
+   A recommended next step that nobody took, and items that ended `blocked`.
+   Do not repeat a `Needs Sean` decision; it waits for me.
+3. **Other Joplin notes** that I changed in the last 30 days, outside the
+   Daybook: open `- [ ]` items and questions without an answer.
+4. **Slack** (last 30 days). Threads where I asked a question or promised
+   something, and the thread stopped with no answer or no result.
+5. **Email** (last 30 days). Starred messages, and threads where the last
+   message asks me for something.
+6. **Jira and Bitbucket.** My unresolved issues with no update in 14 days, and
+   my open PRs with no activity in 7 days.
+
+For each candidate, check first that it is still open: somebody can have
+finished it in a place you did not read. Drop the candidates that are finished.
+Give each one that remains the type `revisit`, with the date of its last
+activity. Its journal entry says where the thread stopped, what changed since
+then, and the next step. Do that step when the hard limits allow it.
+
 ## Step 3 — Rank
 
 Merge duplicates (one Trello card, one Jira issue and one Slack thread are often
 the same item). Then rank the items. Put first the items that you can finish
 tonight inside the hard limits. Put next the items where research saves me the
-most time tomorrow. Drop items that need a decision from me before any useful
+most time tomorrow. Put `revisit` items after the items from Step 2, ranked in
+the same way. Drop items that need a decision from me before any useful
 work is possible, and list them under `## Questions for Sean`.
 
 Write the ranked list to `plan.md` in the output folder: one line per item with
@@ -155,8 +183,10 @@ not depend on the rank. Add it to `plan.md` as an item of type `analysis`.
 
 1. **Pick one or more questions** that a quantitative analysis can answer. Take
    them from the work you collected: an open ticket, a PR, a design decision, a
-   thread where people guess at a number. If no question is obvious, make one
-   up. Look for something interesting that could give a new or unexpected
+   thread where people guess at a number. If no question is obvious, look in
+   the sources of Step 2b for an unfinished thread that a number can move
+   forward. If that also gives nothing, make one up. Look for something
+   interesting that could give a new or unexpected
    insight: eval reports and run indexes, AskL7 diagnostics logs, gateway
    cost, retrieval quality, test timings, Jira or Slack activity, git history.
    Prefer a question whose answer could change what I do.
@@ -229,10 +259,41 @@ One entry per item, in this form:
 - **Needs Sean:** <the decision or action that only I can take, or "nothing">
 ```
 
-Keep the sections of the journal note in this order: the item entries,
-`## Summary`, `## Metrics`, `## Questions for Sean`, `## Reports`. I read the
-note from the top, so the long reports go last. In an entry, name its report:
-`see Reports, <NN> <topic>`.
+Keep the sections of the journal note in this order: `## Read this first`,
+`## Questions for Sean`, the item entries, `## Summary`, `## Metrics`,
+`## Reports`. I read the note from the top, so the long reports go last. In an
+entry, name its report: `see Reports, <NN> <topic>`.
+
+### Make the findings easy to read
+
+The value of the run is what I take in tomorrow morning. A finding that I do not
+read is lost. Write for a reader who has two minutes.
+
+- **`## Read this first`** has at most 5 bullets, the findings that most change
+  what I do tomorrow, most important first. Each bullet is one or two short
+  sentences: what you found, then the one action for me. End it with a link to
+  its entry (`see <NN>`). Update this section after each item that changes it.
+- **`## Questions for Sean`** has at most 5 questions at the top, each one I
+  can answer with yes, no or a choice. Put the others under `### Later`.
+- **In an entry**, the `Found` line starts with the answer in one sentence.
+  The detail (paths, line numbers, test counts) comes after it, or in the report.
+  `Needs Sean` is one line per action.
+- Use plain words. Give a number with its unit. Explain an acronym or ticket key
+  the first time you use it, if the title does not.
+- Do not repeat a finding in several sections. Link to it.
+
+### When Joplin does not answer
+
+If a Joplin call fails, write the journal note body to `journal-fallback.md` in
+the output folder, and keep it up to date in the same way. Before each item,
+try Joplin again. When it answers, create or update the journal note and the
+Daybook pointer from the fallback file, then continue in Joplin. If Joplin
+still does not answer when the run ends, show a macOS notification so that I
+know where the output is:
+
+```bash
+osascript -e 'display notification "Joplin was down. Journal: <output folder>/journal-fallback.md" with title "Night agent"'
+```
 
 ## Daybook pointer
 
@@ -244,10 +305,9 @@ journal. It does not repeat the entries.
   when you create the journal note.
 - The section has three parts: a link to the journal note
   (`[Night agent journal](:/<journal note id>)`), one line with the number of
-  items done, draft PRs and research notes, and a `Needs Sean` list. Each line
-  of that list names one item and the decision or action that only I can take.
-- Update the count line and the `Needs Sean` list after each item that changes
-  them.
+  items done, draft PRs and research notes, and the first 3 bullets of
+  `## Read this first`, with the same words.
+- Update the count line and the bullets after each item that changes them.
 - The same write rule applies: fetch the note again before EVERY write and send
   the full body.
 - Change only your own section. Never change, reorder or remove anything outside
@@ -277,7 +337,8 @@ finish and when you stop at the cutoff. If the section exists, replace it.
   passes the cutoff: start no new item. Bring the current item to a safe state,
   write its journal entry, write the `## Metrics` section, update the Daybook
   pointer and `plan.md`, and stop.
-- When the list has no item left that you can usefully work on: add a
+- When the list has no item left, do Step 2b if you did not do it yet. Then,
+  when no item is left that you can usefully work on: add a
   `## Summary` to the journal note (items done, draft PRs, questions), add the
   `## Metrics` section, update the Daybook pointer, then create the DONE file
   from the run parameters. The
