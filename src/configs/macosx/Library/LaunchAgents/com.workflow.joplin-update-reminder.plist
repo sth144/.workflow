@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.workflow.joplin-update-reminder</string>
+
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>/usr/local/bin/notes/joplin_updates.sh</string>
+		<string>remind</string>
+	</array>
+
+	<key>StartCalendarInterval</key>
+	<array>
+		<dict>
+			<key>Month</key>
+			<integer>6</integer>
+			<key>Day</key>
+			<integer>23</integer>
+			<key>Hour</key>
+			<integer>10</integer>
+			<key>Minute</key>
+			<integer>0</integer>
+		</dict>
+		<dict>
+			<key>Month</key>
+			<integer>12</integer>
+			<key>Day</key>
+			<integer>23</integer>
+			<key>Hour</key>
+			<integer>10</integer>
+			<key>Minute</key>
+			<integer>0</integer>
+		</dict>
+	</array>
+
+	<key>StandardOutPath</key>
+	<string>/Users/<USER>/.cache/.workflow/launchd.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/<USER>/.cache/.workflow/launchd.log</string>
+</dict>
+</plist>

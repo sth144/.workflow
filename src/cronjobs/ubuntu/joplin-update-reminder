@@ -1,0 +1,2 @@
+# Joplin update reminder every 6 months (macOS uses a LaunchAgent)
+0 10 23 6,12 * <USER> /usr/local/bin/notes/joplin_updates.sh remind >> /home/<USER>/.cache/.workflow/cronjob.log 2>&1

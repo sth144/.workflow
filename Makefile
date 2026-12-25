@@ -17,7 +17,7 @@ stage: clean
 	./admin/install.sh stage
 
 .PHONY: install
-install: update_cronjobs update_launchagents update_systemd_services copy_staged_to_home update_scratchpad_apps update_workflow_apps update_claude_mcp enable_utils update_root update_launchdaemons refresh
+install: update_cronjobs update_launchagents update_systemd_services copy_staged_to_home update_scratchpad_apps update_workflow_apps update_claude_mcp disable_joplin_update_check enable_utils update_root update_launchdaemons refresh
 	@echo "installing configs and utils"
 
 update_workflow_apps:
@@ -29,6 +29,11 @@ update_workflow_apps:
 update_claude_mcp:
 	@echo "merging source-of-truth MCP servers into ~/.claude.json"
 	./admin/install.sh update_claude_mcp
+
+# Joplin's update modal blocks its API (MCP server, web clipper)
+disable_joplin_update_check:
+	@echo "turning off the Joplin update check"
+	./src/utils/shared/notes/joplin_updates.sh disable-check
 
 # copy config build to ~/.config dot directory
 # add .workflow base directory to path in ~/.bashrc
