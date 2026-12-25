@@ -327,7 +327,15 @@ fi
 export CDPATH=.:..:../..:$HOME:$HOME/src:$HOME/Data:$HOME/Projects
 
 alias python=python3
-eval "$(direnv hook bash)"
+if command -v direnv >/dev/null 2>&1; then
+  eval "$(direnv hook bash)"
+  # secure-dir.sh mounts over the current directory; re-enter it to see the files
+  _secure_dir_reenter() { [ . -ef "$PWD" ] || builtin cd -- "$PWD" 2>/dev/null || true; }
+  case "$PROMPT_COMMAND" in
+    *_secure_dir_reenter*) ;;
+    *) PROMPT_COMMAND="${PROMPT_COMMAND%;};_secure_dir_reenter" ;;
+  esac
+fi
 export PATH="/usr/local/opt/gnu-sed/libexec/gnubin:/usr/local/bin/python3.9:$PATH"
 export BASH_SILENCE_DEPRECATION_WARNING=1
 export python="/usr/local/bin/python3.9"
@@ -342,7 +350,6 @@ export CLICOLOR=1
 # Define colors for file types (directories, symbolic links, etc.)
 export LSCOLORS=ExFxBxDxCxegedabagacad
 
-eval "$(direnv hook bash)"
 
 if command -v fzf >/dev/null 2>&1; then
   eval "$(fzf --bash 2>/dev/null)" 2>/dev/null

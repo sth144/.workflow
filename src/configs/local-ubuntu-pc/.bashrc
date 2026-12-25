@@ -283,11 +283,15 @@ alias gnome-control-center="env XDG_CURRENT_DESKTOP=GNOME gnome-control-center"
 alias settings="env XDG_CURRENT_DESKTOP=GNOME gnome-control-center"
 alias python=python3
 
-eval "$(direnv hook bash)"
-
-# secure-dir.sh mounts over the current directory; re-enter it to see the files
-_secure_dir_reenter() { [ . -ef "$PWD" ] || cd "$PWD"; }
-PROMPT_COMMAND="${PROMPT_COMMAND%;};_secure_dir_reenter"
+if command -v direnv >/dev/null 2>&1; then
+  eval "$(direnv hook bash)"
+  # secure-dir.sh mounts over the current directory; re-enter it to see the files
+  _secure_dir_reenter() { [ . -ef "$PWD" ] || builtin cd -- "$PWD" 2>/dev/null || true; }
+  case "$PROMPT_COMMAND" in
+    *_secure_dir_reenter*) ;;
+    *) PROMPT_COMMAND="${PROMPT_COMMAND%;};_secure_dir_reenter" ;;
+  esac
+fi
 
 # >>> conda initialize >>>
 # !! Contents within this block are managed by 'conda init' !!
