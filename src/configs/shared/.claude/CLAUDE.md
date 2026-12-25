@@ -159,6 +159,7 @@ Available skills:
 - `trello-daybook-sync` — Syncs in two directions between the Trello Today list and the To Do section of the Joplin daybook.
 - `jupyter-notebook` — Creates Jupyter notebooks from templates. Moves SQL and analysis work into notebooks ("notebook this", "notebook for ESP-456").
 - `diagram` — Draws a mermaid diagram: causal chain, state machine, mindmap, pipeline, deployment, or data model ("draw that", "diagram this").
+- `explain-pr` — Turns a Bitbucket or GitHub PR URL into an infographic PDF or an interactive HTML walkthrough. For a bug fix it shows the broken behaviour next to the fixed behaviour. Use it for any PR URL with "review", "explain" or "look at" ("help me review this PR").
 
 Do not print mermaid source in a response. Mermaid source is more difficult to read than
 the prose that it shows. Use the `diagram` skill. This skill spools the diagram, and I can
@@ -250,5 +251,6 @@ Use these rules when you must automate a browser (E2E tests, visual verification
 
 - Branch names: Use the `feature/`, `fix/`, `docs/`, or `refactor/` prefix.
 - Keep each commit atomic and focused on one change.
+- When I tell you to commit, include all the changes in the working tree, not only your changes. Use a separate commit for each change that is not related. Leave out only the files that are a security risk (for example secrets, tokens, or credentials). Tell me which files you left out.
 - Write descriptive commit messages. Explain _why_ you made the change, not only _what_ you changed.
 - After you push to a branch that has an open PR, make sure that the PR description agrees with the changes.

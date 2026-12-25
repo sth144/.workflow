@@ -1,5 +1,7 @@
 personality = "pragmatic"
 model = "gpt-5.4"
+sandbox_mode = "danger-full-access"
+approval_policy = "never"
 
 [projects."/Users/sthinds"]
 trust_level = "trusted"
@@ -60,6 +62,9 @@ args = [
 	"qgis-mcp-server",
 ]
 env = { UV_PYTHON_PREFERENCE = "only-managed", QGIS_MCP_TOOL_MODE = "compound" }
+
+[tui]
+status_line = ["model-with-reasoning", "context-remaining", "five-hour-limit", "weekly-limit", "current-dir", "git-branch"]
 
 [tui.model_availability_nux]
 "gpt-5.3-codex-spark" = 4

@@ -18,8 +18,9 @@
 # Alacritty window with Cmd+Ctrl+F (Hammerspoon).
 #
 # Works in two environments:
-#   1. MACOS HOST (no /.dockerenv) — adds a pane via `tmux split-window` if the
-#      session exists, else creates it inside a new Alacritty window via the CLI.
+#   1. MACOS HOST (no /.dockerenv) — creates the session detached if needed,
+#      adds the worker via `tmux split-window`, opens an Alacritty window if no
+#      client is attached, then verifies the pane runs claude (exit 1 if not).
 #   2. DEVCONTAINER (/.dockerenv exists) — writes a host-shared .command launcher
 #      and asks the host to run it via the host_relay bridge; the launcher adds a
 #      pane or creates the session, running claude inside this container.
@@ -110,7 +111,6 @@ if [ -f /.dockerenv ]; then
 	LAUNCHER_DIR="/usr/local/src/workflow-macos-1095/cache/claude-fork"
 else
 	IN_CONTAINER=false
-	LAUNCHER_DIR="${TMPDIR:-/tmp}/claude-fork"
 fi
 
 # ---- Fork mode: resume is project-scoped, so cd into the session's own cwd ----
@@ -150,23 +150,34 @@ _detect_skip_perms() {
 		pid="$ppid"
 	done
 }
-_detect_skip_perms || true
+# FORK_SESSION_SKIP_PERMS=1 turns the flag on explicitly, for a caller that has
+# no claude ancestor (for example a launchd routine such as night-agent.sh).
+if [ "${FORK_SESSION_SKIP_PERMS:-}" = "1" ]; then
+	SKIP_PERMS="--dangerously-skip-permissions"
+else
+	_detect_skip_perms || true
+fi
 
 # ---- Build the inner command + its positional args (per mode) ----------------
 # Orientation system prompts (apostrophe-free so they embed cleanly everywhere).
 FORK_ORIENT="You are an autonomous FORKED Claude Code session. You were branched from a parent conversation whose transcript you have inherited as BACKGROUND CONTEXT ONLY. You are NOT the parent session and you MUST NOT resume or continue the parent prior in-progress activity (for example an interactive interview, a ritual, or whatever task the parent was working on). Your one and only objective is the task given in the first user message. Use the inherited history purely as reference. Work autonomously and proactively; do not wait for further instructions to begin."
 HANDOFF_ORIENT="You are an autonomous Claude Code worker session spawned to complete one specific task. You have NO prior conversation history; everything you need to know is in the first user message, which is a self-contained brief. You are NOT continuing anyone elses session. Work autonomously and proactively to complete the task; do not wait for further instructions to begin."
 
+# The pane gets the tmux server environment, not the caller's, and `bash -lc`
+# does not read ~/.bashrc. So the worker loads the ~/.env* secrets itself
+# (JOPLIN_TOKEN, TRELLO_*); without them the MCP servers start with no token.
+LOAD_ENV='[ -f /usr/local/bin/os/source_env_files.sh ] && . /usr/local/bin/os/source_env_files.sh; '
+
 # Args are passed via tmux/execvp (no shell re-parsing), so quoting is preserved.
 # The trailing skip-perms arg is referenced UNQUOTED in the claude invocation so
 # an empty value contributes no argument and the flag (a single token) passes clean.
 if [ "$MODE" = "handoff" ]; then
 	# $1=cwd $2=orient $3=task $4=skip-perms. Fresh session, no resume.
-	INNER_BODY='cd "$1" || exit 1; exec claude $4 --append-system-prompt "$2" "$3"'
+	INNER_BODY="$LOAD_ENV"'cd "$1" || exit 1; exec claude $4 --append-system-prompt "$2" "$3"'
 	INNER_ARGS=("$CWD" "$HANDOFF_ORIENT" "$TASK" "$SKIP_PERMS")
 else
 	# $1=cwd $2=session $3=orient $4=task $5=skip-perms. Resume + fork; task optional.
-	INNER_BODY='cd "$1" || exit 1; if [ -n "$4" ]; then exec claude --resume "$2" --fork-session $5 --append-system-prompt "$3" "$4"; else exec claude --resume "$2" --fork-session $5; fi'
+	INNER_BODY="$LOAD_ENV"'cd "$1" || exit 1; if [ -n "$4" ]; then exec claude --resume "$2" --fork-session $5 --append-system-prompt "$3" "$4"; else exec claude --resume "$2" --fork-session $5; fi'
 	INNER_ARGS=("$CWD" "$SESSION" "$FORK_ORIENT" "$TASK" "$SKIP_PERMS")
 fi
 
@@ -182,44 +193,60 @@ LAUNCHER_TAG="${SESSION:-handoff}"
 # --------------------------------------------------------------------------
 # HOST PATH — direct tmux access, no relay needed
 # --------------------------------------------------------------------------
+pane_count() { tmux list-panes -a 2>/dev/null | wc -l | tr -d ' '; }
+
+# Make sure the forks session exists before a worker is added. On a cold tmux
+# server (for example after a reboot), tmux-continuum restores the saved
+# sessions just after the server starts. That restore replaced a new
+# claude-forks session and silently lost the worker in it. So start the session
+# with a plain shell, then wait until the pane count is stable for 3 s.
+ensure_forks_session() {
+	tmux has-session -t "$FORKS_SESSION" 2>/dev/null && return 0
+	tmux new-session -d -s "$FORKS_SESSION"
+	local last=-1 now stable=0 i
+	for i in $(seq 1 20); do
+		sleep 1
+		now=$(pane_count)
+		if [ "$now" = "$last" ]; then stable=$((stable + 1)); else stable=0; fi
+		[ "$stable" -ge 3 ] && break
+		last="$now"
+	done
+	tmux has-session -t "$FORKS_SESSION" 2>/dev/null \
+		|| die "tmux session '$FORKS_SESSION' is missing after start-up"
+}
+
+# Wait until pane $1 runs claude. Fail if the pane exits or claude does not start.
+verify_worker_pane() {
+	local pane="$1" cmd i
+	for i in $(seq 1 15); do
+		sleep 1
+		cmd=$(tmux display-message -p -t "$pane" '#{pane_current_command}' 2>/dev/null) || return 1
+		case "$cmd" in claude*) return 0 ;; esac
+	done
+	return 1
+}
+
 if ! $IN_CONTAINER; then
-	if tmux has-session -t "$FORKS_SESSION" 2>/dev/null; then
-		# Session exists — join as a pane in the active window so all forks
-		# are visible together. Use split-window on the FORKS window (not
-		# some pre-existing unrelated window) and re-tile for even sizing.
-		tmux split-window -t "$FORKS_SESSION" \
-			bash -lc "$INNER_BODY" _ "${INNER_ARGS[@]}"
-		tmux select-layout -t "$FORKS_SESSION" tiled
+	ensure_forks_session
 
-		# If no terminal is showing the session, open one. This happens when
-		# a prior Alacritty window was closed (tmux detaches but keeps the
-		# session alive).
-		if ! tmux list-clients -t "$FORKS_SESSION" 2>/dev/null | grep -q .; then
-			bash -lc "$(build_term_cmd \
-				"bash -lc 'tmux attach -t $FORKS_SESSION'" \
-				"$FORKS_MARKER" "$ALACRITTY")"
-		fi
+	# Join as a pane in the forks window so all workers are visible together,
+	# and re-tile for even sizing. -P prints the new pane id for verification.
+	PANE=$(tmux split-window -P -F '#{pane_id}' -t "$FORKS_SESSION" \
+		bash -lc "$INNER_BODY" _ "${INNER_ARGS[@]}")
+	tmux select-layout -t "$FORKS_SESSION" tiled
 
-		echo "Added $MODE worker as pane in '$FORKS_SESSION'."
-		echo "Toggle: Cmd+Ctrl+F | Reattach: tmux attach -t $FORKS_SESSION"
-		exit 0
+	# If no terminal shows the session (new session, or a prior Alacritty
+	# window was closed), open one attached to it.
+	if ! tmux list-clients -t "$FORKS_SESSION" 2>/dev/null | grep -q .; then
+		bash -lc "$(build_term_cmd \
+			"bash -lc 'tmux attach -t $FORKS_SESSION'" \
+			"$FORKS_MARKER" "$ALACRITTY")"
 	fi
 
-	# First worker — create the forks session inside a new Alacritty window.
-	mkdir -p "$LAUNCHER_DIR"
-	LAUNCHER="$LAUNCHER_DIR/fork-${LAUNCHER_TAG}-$$.command"
-	cat > "$LAUNCHER" <<-LAUNCHER_EOF
-	#!/usr/bin/env bash
-	export PATH="$DOCKER_PATHS:\$PATH"
-	tmux new-session -s $FORKS_SESSION \
-	  bash -lc $ESC_INNER _$ESC_ARGS
-	rm -f "\$0"
-	LAUNCHER_EOF
-	chmod +x "$LAUNCHER"
+	verify_worker_pane "$PANE" \
+		|| die "FAILED: pane $PANE in '$FORKS_SESSION' is not running claude after 15 s (it exited or did not start). The worker did NOT start."
 
-	bash -lc "$(build_term_cmd "$LAUNCHER" "$FORKS_MARKER" "$ALACRITTY")"
-
-	echo "Created '$FORKS_SESSION' session in a new Alacritty window ($MODE worker)."
+	echo "Started $MODE worker in pane $PANE of '$FORKS_SESSION' (verified: claude is running)."
 	echo "Toggle: Cmd+Ctrl+F | Reattach: tmux attach -t $FORKS_SESSION"
 	exit 0
 fi
@@ -264,5 +291,5 @@ chmod +x "$LAUNCHER"
 # Ask the host to open the Alacritty window via the relay's `shell` command.
 bash "$RELAY_CLIENT" shell "$(build_term_cmd "$LAUNCHER" "$FORKS_MARKER")" </dev/null
 
-echo "$MODE worker dispatched to '$FORKS_SESSION' session on host."
+echo "$MODE worker dispatched to '$FORKS_SESSION' session on host (NOT verified: this container cannot see host tmux; ask the user to confirm the pane runs claude)."
 echo "Toggle: Cmd+Ctrl+F | Reattach: tmux attach -t $FORKS_SESSION"

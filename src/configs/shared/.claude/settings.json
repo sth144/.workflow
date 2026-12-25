@@ -1,6 +1,13 @@
 {
   "alwaysThinkingEnabled": true,
   "extraKnownMarketplaces": {
+    "earthtojake": {
+      "source": {
+        "source": "github",
+        "repo": "earthtojake/text-to-cad",
+        "ref": "latest"
+      }
+    },
     "typesafe-ai": {
       "source": {
         "source": "github",
@@ -10,7 +17,8 @@
   },
   "enabledPlugins": {
     "frontend-design@claude-plugins-official": true,
-    "typesafe@typesafe-ai": true
+    "typesafe@typesafe-ai": true,
+    "text-to-cad@earthtojake": true
   },
   "hooks": {
     "Notification": [
@@ -181,15 +189,15 @@
   "permissions": {
     "allow": [
       "Bash(*)",
-      "Read(*)",
-      "Write(*)",
-      "Edit(*)",
-      "Glob(*)",
-      "Grep(*)",
+      "Read",
+      "Write",
+      "Edit",
+      "Glob",
+      "Grep",
       "Task(*)",
       "WebFetch(*)",
       "WebSearch(*)",
-      "NotebookEdit(*)",
+      "NotebookEdit",
       "mcp__atlassian__*",
       "mcp__slack__*",
       "mcp__chrome-devtools__*",

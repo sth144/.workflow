@@ -178,6 +178,10 @@ stage() {
 
 	replace_in_staged_text_files "<USER>" "$USER"
 
+	# change <WORKFLOW_BASE> tag to this machine's checkout path, so the staged
+	# .bashrc exports a WORKFLOW_BASE that exists on the machine being installed to
+	replace_in_staged_text_files "<WORKFLOW_BASE>" "$BASE_ABS"
+
 	# change <DAYBOOK_NOTEBOOK> tag to the per-machine Joplin daybook notebook
 	# name (e.g. "Journal" on m4, "Daybook" on m2-work). Defaults to "Journal".
 	DAYBOOK_NOTEBOOK=$(echo "$BUILD_CONFIG" | jq -r '.daybookNotebook // "Journal"')
@@ -221,7 +225,7 @@ update_home() {
 		rm -rf $BASE_ABS/stage/.keep
 
 		# unlock immutable files before overwriting
-		chflags nouchg ~/.claude/settings.json 2>/dev/null
+		[ "$OS" = "Darwin" ] && chflags nouchg ~/.claude/settings.json 2>/dev/null
 
 		# copy config build and utils to ~
 		$CP -rT $BASE_ABS/stage/docker/ ~/.config/docker
@@ -233,7 +237,7 @@ update_home() {
 		sudo $CP -rT $BASE_ABS/stage/bin/ /usr/local/bin/
 
 		# lock settings.json to prevent Open Island.app from overwriting it
-		chflags uchg ~/.claude/settings.json
+		[ "$OS" = "Darwin" ] && chflags uchg ~/.claude/settings.json
 
 		rm ~/.keep
 		rm ~/README.md
@@ -294,6 +298,13 @@ update_launchagents() {
 	for plist in "$BASE_ABS/stage/Library/LaunchAgents/com.workflow."*; do
 		[ -f "$plist" ] || continue
 		label=$(basename "$plist" .plist)
+		# bootout stops a running job (it killed the night agent supervisor
+		# mid-run), so reload only a plist that changed.
+		if cmp -s "$plist" "$AGENTS_DIR/$(basename "$plist")" &&
+			launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1; then
+			echo "  unchanged: $label"
+			continue
+		fi
 		# Unload if already loaded (ignore errors for agents not yet registered)
 		launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
 		cp "$plist" "$AGENTS_DIR/"
@@ -347,6 +358,62 @@ update_launchdaemons() {
 	echo "LaunchDaemons updated"
 }
 
+SCRATCHPAD_KEYCHAIN="$HOME/Library/Keychains/workflow-signing.keychain-db"
+SCRATCHPAD_SIGN_CN="Workflow Scratchpad Signing"
+SCRATCHPAD_SIGN_PASS="$HOME/.config/.workflow-signing-keychain-pass"
+
+# Make the self-signed code-signing certificate the scratchpad bundles are signed
+# with. TCC stores the signature in each grant: for an ad-hoc signature that is the
+# cdhash, which changes on every rebuild, so Full Disk Access and the Downloads /
+# Desktop / Screen Recording approvals die and macOS asks for them again. A
+# certificate gives the bundle the designated requirement
+#   identifier "com.workflow.scratchpad.X" and certificate leaf = H"<cert>"
+# which does not change when the bundle is rebuilt, so the grants survive.
+# The certificate lives in its own keychain with a random password on disk, so no
+# step here needs the login keychain or can block on a GUI prompt.
+create_scratchpad_identity() {
+	local pw tmp legacy=()
+	command -v openssl >/dev/null 2>&1 || return 1
+	openssl version | grep -q '^OpenSSL 3' && legacy=(-legacy -macalg sha1)
+
+	pw="$(openssl rand -hex 24)"
+	tmp="$(mktemp -d)" || return 1
+	mkdir -p "$(dirname "$SCRATCHPAD_SIGN_PASS")"
+	(umask 077 && printf '%s' "$pw" >"$SCRATCHPAD_SIGN_PASS") || return 1
+
+	security create-keychain -p "$pw" "$SCRATCHPAD_KEYCHAIN" || return 1
+	security set-keychain-settings "$SCRATCHPAD_KEYCHAIN"  # no auto-lock
+	security unlock-keychain -p "$pw" "$SCRATCHPAD_KEYCHAIN" || return 1
+
+	openssl req -x509 -newkey rsa:2048 -nodes -days 7300 \
+		-keyout "$tmp/key.pem" -out "$tmp/cert.pem" -subj "/CN=$SCRATCHPAD_SIGN_CN" \
+		-addext "basicConstraints=critical,CA:false" \
+		-addext "keyUsage=critical,digitalSignature" \
+		-addext "extendedKeyUsage=critical,codeSigning" >/dev/null 2>&1 &&
+		# Apple's importer rejects the OpenSSL 3 defaults, hence the legacy flags.
+		openssl pkcs12 -export "${legacy[@]}" -inkey "$tmp/key.pem" -in "$tmp/cert.pem" \
+			-out "$tmp/id.p12" -passout pass:"$pw" -name "$SCRATCHPAD_SIGN_CN" >/dev/null 2>&1 &&
+		security import "$tmp/id.p12" -k "$SCRATCHPAD_KEYCHAIN" -P "$pw" -T /usr/bin/codesign >/dev/null 2>&1 &&
+		# Let codesign use the key without a keychain password prompt on every run.
+		security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pw" \
+			"$SCRATCHPAD_KEYCHAIN" >/dev/null 2>&1
+	local rc=$?
+
+	rm -rf "$tmp"
+	return $rc
+}
+
+# Echo the SHA-1 of the signing identity, creating it on first run. Empty output
+# means no identity was available and the caller should fall back to ad-hoc.
+scratchpad_identity_hash() {
+	if [ ! -f "$SCRATCHPAD_KEYCHAIN" ] || [ ! -f "$SCRATCHPAD_SIGN_PASS" ]; then
+		create_scratchpad_identity >&2 || return 1
+	fi
+	security unlock-keychain -p "$(cat "$SCRATCHPAD_SIGN_PASS")" "$SCRATCHPAD_KEYCHAIN" 2>/dev/null || return 1
+	security find-identity "$SCRATCHPAD_KEYCHAIN" |
+		awk -v cn="$SCRATCHPAD_SIGN_CN" 'index($0, cn) { print $2; exit }'
+}
+
 # Build per-scratchpad Alacritty app bundles in ~/Applications so every scratchpad
 # gets its own Dock/Cmd-Tab identity. A shell wrapper is not sufficient: once it
 # execs Alacritty, macOS re-identifies the process as org.alacritty and replaces the
@@ -366,6 +433,29 @@ update_scratchpad_apps() {
 	[ -d "$icons" ]      || { echo "scratchpad apps: no icons at $icons; skipping"; return 0; }
 	mkdir -p "$apps_dir"
 
+	# Each clone is its own TCC identity (unique bundle id), so Full Disk Access and the
+	# per-folder approvals have to be granted to it by hand. Stamp every clone with a
+	# hash of its inputs and rebuild only when an input changed, and sign with the
+	# certificate from scratchpad_identity_hash so a rebuild keeps those grants.
+	# Ad-hoc signatures change on every rebuild, so macOS also forgets Local Network
+	# and Automation grants. If the dedicated keychain identity is unavailable, fall
+	# back to the stable self-signed identity in the login keychain when it exists.
+	local uuid_tool="$(dirname "$0")/macho_set_uuid.py"
+	local stable_id="workflow-macm4 Code Signing"
+	local src_hash sign_id sign_args
+	src_hash="$(/usr/bin/shasum -a 256 "$alacritty/Contents/MacOS/alacritty" "$uuid_tool" | /usr/bin/shasum -a 256 | cut -d' ' -f1)"
+	sign_id="$(scratchpad_identity_hash)"
+	if [ -n "$sign_id" ]; then
+		sign_args=(--sign "$sign_id" --keychain "$SCRATCHPAD_KEYCHAIN")
+	elif security find-certificate -c "$stable_id" >/dev/null 2>&1; then
+		sign_id="$stable_id"
+		sign_args=(--sign "$sign_id")
+	else
+		echo "  WARN: no stable signing identity; signing ad-hoc (TCC grants will not survive a rebuild)"
+		sign_args=(--sign -)
+	fi
+	local rebuilt=0
+
 	# "<icns-basename>:<display name>" — wrapper is built as "[Scratchpad] <display name>.app".
 	# That bundle filename is what macOS shows in the Dock/Cmd-Tab for these exec wrappers,
 	# so it doubles as the label. Hammerspoon's scratchApp() must resolve the same name.
@@ -382,6 +472,18 @@ update_scratchpad_apps() {
 			continue
 		fi
 
+		local stamp current was_adhoc=0
+		stamp="$src_hash:$(/usr/bin/shasum -a 256 "$icns" | cut -d' ' -f1):${sign_id:-adhoc}"
+		current="$(/usr/libexec/PlistBuddy -c "Print :WorkflowScratchpadStamp" "$app/Contents/Info.plist" 2>/dev/null || true)"
+		if [ "$current" = "$stamp" ] && codesign --verify "$app" >/dev/null 2>&1; then
+			echo "  keep $label.app (unchanged)"
+			continue
+		fi
+
+		# An ad-hoc predecessor left TCC entries keyed to a cdhash this build cannot
+		# match. Clear them so the bundle starts from one clean set of prompts.
+		codesign -d --verbose=2 "$app" 2>&1 | grep -q 'Signature=adhoc' && was_adhoc=1
+
 		rm -rf "$app"
 		if ! cp -cR "$alacritty" "$app" 2>/dev/null; then
 			cp -R "$alacritty" "$app" || { echo "  WARN: could not clone $label.app"; continue; }
@@ -390,16 +492,29 @@ update_scratchpad_apps() {
 		/usr/libexec/PlistBuddy -c "Set :CFBundleName $label" "$app/Contents/Info.plist"
 		/usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $label" "$app/Contents/Info.plist"
 		cp "$icns" "$app/Contents/Resources/alacritty.icns"
+		/usr/libexec/PlistBuddy -c "Add :WorkflowScratchpadStamp string $stamp" "$app/Contents/Info.plist"
+		# Must run before codesign: it rewrites the binary the signature covers.
+		"$uuid_tool" "$app/Contents/MacOS/alacritty" "$bundle_id" \
+			|| echo "  WARN: could not set a unique binary UUID for $label.app"
 
-		if codesign --force --deep --sign - "$app" >/dev/null 2>&1; then
+		if codesign --force --deep "${sign_args[@]}" "$app" >/dev/null 2>&1; then
 			xattr -dr com.apple.quarantine "$app" 2>/dev/null || true
 			/usr/bin/touch "$app"
+			[ "$was_adhoc" = 1 ] && [ -n "$sign_id" ] && tccutil reset All "$bundle_id" >/dev/null 2>&1
+			rebuilt=1
 			echo "  built $label.app"
 		else
 			echo "  WARN: failed to sign $label.app (will fall back to plain Alacritty)"
 		fi
 	done
 	echo "Scratchpad apps updated"
+	if [ "$rebuilt" = 1 ] && [ -z "$sign_id" ]; then
+		echo "  NOTE: ad-hoc bundles lose Full Disk Access on every rebuild. Re-add them"
+		echo "        under System Settings > Privacy & Security > Full Disk Access."
+	elif [ "$rebuilt" = 1 ]; then
+		echo "  NOTE: a bundle that moved off its old ad-hoc signature asks for its"
+		echo "        permissions once more. Later rebuilds keep what you grant now."
+	fi
 }
 
 update_workflow_apps() {

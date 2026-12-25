@@ -39,6 +39,59 @@ from a Rosetta shell.)
 Prefer these for anything about geometry, parameters, or scene structure — they
 give ground truth, not pixels.
 
+## 1b. Generate parts with text-to-cad (if available)
+
+If the text-to-cad plugin is installed (its `cad` MCP server and `$cad` skill are available), use it
+when the user wants a part *made* from a description, image, or drawing, rather than
+taught how to build it by hand. Skip this section if it's not available.
+
+- Load its `$cad` skill and follow it: it writes a build123d Python model and
+  exports STEP (and STL/3MF/GLB on request). Its sibling skills cover DXF,
+  engineering drawings, DFM, and off-the-shelf parts (`step-parts`).
+- Bring the result into the live app: FreeCAD → `execute_code` with
+  `import Import; Import.insert("<file>.step", App.ActiveDocument.Name)`;
+  Blender → import the GLB/STL with `execute_blender_code`.
+- Save the generated source and exports next to the project, under the CAD
+  storage paths below.
+- Generating and importing changes the model, so the read-only-first rule below
+  applies.
+
+## 1c. Export GLB/glTF from Blender — check the colors first
+
+The Blender glTF exporter writes only two kinds of base color: a plain value on the
+Principled BSDF, or an Image Texture node. If procedural nodes (Color Ramp, Mix, Noise,
+Brick, …) drive Base Color, the exporter writes the material as **white** and gives no
+warning. No option in the export dialog changes this. The GLB then shows white in
+three.js, Godot, and other viewers.
+
+Before each GLB/glTF export (by you or by the user), count these materials:
+
+```python
+import bpy
+bad = [m.name for m in bpy.data.materials if m.users and m.node_tree
+       for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'
+       and n.inputs[0].is_linked and n.inputs[0].links[0].from_node.type != 'TEX_IMAGE']
+print(len(bad), bad[:10])
+```
+
+If the count is not 0, tell the user, and do not let them use File → Export as it is.
+Run the export yourself with one of these fixes:
+
+- **Flat color (default, quick).** For each material in the list: calculate an average
+  color from its nodes (mean of the Color Ramp stops, blend of the Mix inputs), remove
+  the Base Color link, set the plain value, export with
+  `bpy.ops.export_scene.gltf(filepath=..., export_format='GLB')`, then restore the link
+  and the old value in a `finally` block. The `.blend` stays procedural. Fine patterns
+  (grain, brick lines) are not in the GLB.
+- **Bake (when the user wants the patterns).** UV unwrap, bake Diffuse color to an image
+  with Cycles for each material, connect the Image Texture to Base Color on a copy of
+  the material, then export. This is slow and makes the GLB larger.
+
+After the export, verify the result: read the JSON chunk of the GLB and make sure that
+no material that should have color has `baseColorFactor` `[1, 1, 1, 1]` without a
+`baseColorTexture`. When you make new materials for a model that will go to GLB, use
+plain Base Color values or image textures from the start.
+
 ## 2. See the UI (screenshot)
 
 To reason about menus/buttons/panels, capture the app window and **open/read the

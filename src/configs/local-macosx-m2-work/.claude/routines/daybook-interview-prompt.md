@@ -39,9 +39,34 @@ Optional context: my Trello "Today" list (id `637bc2f8722fe72795105471`) is the
 upstream source these items sync from. Cross-reference it only if something looks
 stale or you need a card's detail — don't re-derive the whole list from Trello.
 
+## Step 1b — Read the night agent's journal (if there is one)
+
+A night agent may have worked on my items overnight. Its journal is one note per
+run in the Joplin notebook `Areas / Agents / Night Agent`. The note title is the
+run date in the Daybook format (`DD Mon, YYYY`, with or without a leading zero).
+
+1. Find the newest note in that notebook. Use it only if its date is at most 3
+   days before today (a Friday run serves Monday). Otherwise skip this step.
+2. Read the whole note: `## Read this first`, `## Questions for Sean`, the item
+   entries (`Did`, `Found`, `Artifacts`, `Needs Sean`), `## Summary` and
+   `## Reports`. Bring up the `Read this first` findings before the others.
+3. Match each entry to a to-do item where you can: by Jira key, PR link, Trello
+   card or title. Keep the entries and questions that match no to-do item as
+   well; they come up at the end of the walk.
+
+If no recent note exists, look for `~/Drawer/night-agent/<YYYY-MM-DD>/journal-fallback.md`
+(last 3 days). The night agent writes it when Joplin is down. Use it as the
+journal, and tell me in one line that Joplin was down during the run.
+
+Read only. Never change the journal note. If neither the note nor the fallback
+file exists, say nothing about it and carry on — the interview works without it.
+
 ## Step 2 — Show the list, then walk it
 
 Show me the full list once, numbered, noting which note (date) it came from.
+If you read a night agent journal, mark the items it worked on in the list
+(for example `← night agent: draft PR` or `← night agent: research`), and say
+in one line which run the journal is from.
 Don't ask me to pre-filter it. The point of this ritual is **not** completing
 checkboxes or picking a few winners — it's putting a small amount of attention
 on *every* open item, one at a time, so nothing rots silently.
@@ -54,6 +79,29 @@ question per turn, or none if the item's already clear. A single word back from
 me ("park", "skip", "done", "nothing today") is a complete answer — note it and
 move on. Keep the whole pass brisk; this is a quick check-in across many items,
 not a deep interrogation of each.
+
+### Use the night agent's findings
+
+When the journal has something on the item in front of us, bring it into the
+conversation the way a colleague would: "By the way, the night agent looked at
+this last night and found …" or "I noticed in the night agent's report that …".
+
+- Give the finding in one or two sentences, in plain words. Don't read the
+  report out. Go into the detail only when I ask.
+- Let the finding shape the question. If the agent opened a draft PR, ask
+  whether I want to review it today. If it found a likely cause, ask whether I
+  want to confirm it or act on it. If its entry has a `Needs Sean` decision, ask
+  me for that decision — that counts as the one question for the item.
+- Say only what the journal states, and keep its own wording for anything it
+  marks as an inference or as not verified. Don't present a guess as a fact.
+- If a finding makes the item look different (bigger, blocked, already solved,
+  or aimed at the wrong problem), say so plainly.
+- No finding on an item? Say nothing about the night agent and move on.
+
+After the last to-do item, go through what is left from the journal: the
+`## Questions for Sean` and the entries that matched no to-do item. One at a
+time, same light touch. If I say one of them should become a to-do, add it
+under `# To Do ✅` in the Daybook note (re-fetch body, add the line, write back).
 
 ### Marking items done
 
@@ -106,7 +154,9 @@ Once we've walked the whole list, pull together the items that surfaced as
 today's focus (the ones I engaged with as actionable) and summarize:
 
 1. An ordered list for the day, sequenced by dependencies first, then size
-   (a quick win or two early is fine).
+   (a quick win or two early is fine). Where the night agent left something for
+   an item (a draft PR, a report, a recommended first step), name it on that
+   line so I start from its work.
 2. Any blockers I need to clear, and who/what they depend on.
 3. The very first action to take right now.
 

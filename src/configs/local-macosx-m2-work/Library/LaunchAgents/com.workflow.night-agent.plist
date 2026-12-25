@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.workflow.night-agent</string>
+
+	<!-- night-agent.sh starts an autonomous Claude session in the claude-forks
+	     tmux session and supervises it until the morning cutoff. The script has
+	     its own lock and its own time-window check, so run_once_daily.sh is not
+	     used here: a missed 17:00 that launchd replays after the cutoff must not
+	     consume the lock for that day. -->
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>/Users/<USER>/.claude/routines/night-agent.sh</string>
+	</array>
+
+	<!-- Every day at 17:00 local time. If the Mac is asleep at 17:00, launchd
+	     runs the missed interval once on wake; the script then exits if the
+	     cutoff has already passed. -->
+	<key>StartCalendarInterval</key>
+	<dict>
+		<key>Hour</key>
+		<integer>17</integer>
+		<key>Minute</key>
+		<integer>0</integer>
+	</dict>
+
+	<key>StandardOutPath</key>
+	<string>/Users/<USER>/.claude/routines/logs/night-agent.launchd.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/<USER>/.claude/routines/logs/night-agent.launchd.log</string>
+</dict>
+</plist>

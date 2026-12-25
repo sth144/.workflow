@@ -27,6 +27,10 @@
 -- running config (used for debugging scratchpad toggles from a shell).
 require("hs.ipc")
 
+-- Start Hammerspoon at login. Without this, no hotkey works after a reboot
+-- until someone opens the app by hand.
+hs.autoLaunch(true)
+
 -- Prompt for Accessibility on first launch; without it macOS blocks global
 -- hotkeys even though Hammerspoon can load the config successfully.
 hs.accessibilityState(true)
