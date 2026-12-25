@@ -117,6 +117,10 @@ fi
 secure-dir.sh unlock $quoted_name "\$PWD"
 EOF
 	chmod 600 "$PORTAL/.envrc"
+
+	if ! { command -v direnv >/dev/null 2>&1 && direnv allow "$PORTAL"; }; then
+		echo "$PROGRAM: install direnv, then run 'direnv allow $PORTAL'" >&2
+	fi
 }
 
 init_vault() {
@@ -141,7 +145,6 @@ init_vault() {
 
 	write_envrc
 	echo "$PROGRAM: initialized $NAME" >&2
-	echo "$PROGRAM: run 'direnv allow $PORTAL' once to enable automatic unlocking" >&2
 }
 
 encrypt_dir() {
@@ -174,7 +177,6 @@ encrypt_dir() {
 	write_envrc
 
 	echo "$PROGRAM: encrypted $PORTAL" >&2
-	echo "$PROGRAM: run 'direnv allow $PORTAL' once" >&2
 	echo "$PROGRAM: check your files, then delete $PORTAL.plaintext" >&2
 }
 

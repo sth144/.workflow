@@ -10,7 +10,6 @@ the portal automatically prompts for the password if the vault is locked.
 
 ```bash
 secure-dir.sh init personal
-direnv allow "$HOME/Secure/personal"
 cd "$HOME/Secure/personal"
 cd files
 ```
@@ -23,7 +22,6 @@ mounted at `~/Secure/NAME/files`.
 
 ```bash
 secure-dir.sh encrypt NAME DIR
-direnv allow DIR
 ```
 
 `cd DIR` then prompts for the password, and the files appear in `DIR` itself.
