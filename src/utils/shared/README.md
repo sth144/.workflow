@@ -19,6 +19,18 @@ The ciphertext and EncFS configuration live under
 `~/.local/share/secure-dir/NAME/cipher`. The decrypted view exists only while
 mounted at `~/Secure/NAME/files`.
 
+### Encrypt an existing directory
+
+```bash
+secure-dir.sh encrypt NAME DIR
+direnv allow DIR
+```
+
+`cd DIR` then prompts for the password, and the files appear in `DIR` itself.
+The shell needs the `_secure_dir_reenter` prompt hook (see
+`src/configs/local-ubuntu-pc/.bashrc`). Delete `DIR.plaintext` after you check
+the files.
+
 Use `secure-dir.sh lock NAME` to unmount it. Vaults are not mounted by a boot or
 login service, so they return to the locked state after a restart. EncFS and a
 working FUSE implementation must be installed separately.

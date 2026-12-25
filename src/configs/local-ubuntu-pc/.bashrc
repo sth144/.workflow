@@ -285,6 +285,10 @@ alias python=python3
 
 eval "$(direnv hook bash)"
 
+# secure-dir.sh mounts over the current directory; re-enter it to see the files
+_secure_dir_reenter() { [ . -ef "$PWD" ] || cd "$PWD"; }
+PROMPT_COMMAND="${PROMPT_COMMAND%;};_secure_dir_reenter"
+
 # >>> conda initialize >>>
 # !! Contents within this block are managed by 'conda init' !!
 __conda_setup="$('/home/<USER>/anaconda3/bin/conda' 'shell.bash' 'hook' 2>/dev/null)"

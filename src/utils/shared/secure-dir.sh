@@ -11,6 +11,7 @@ usage() {
 	cat <<EOF
 Usage:
   $PROGRAM init NAME [PORTAL]
+  $PROGRAM encrypt NAME DIR
   $PROGRAM unlock NAME [PORTAL]
   $PROGRAM lock NAME [PORTAL]
   $PROGRAM status NAME [PORTAL]
@@ -25,6 +26,9 @@ The default portal is:
 
 Its decrypted contents are mounted at PORTAL/files. Nothing is mounted at
 boot, so secure directories start locked after a restart.
+
+"encrypt" converts an existing DIR, which then unlocks at its own path.
+The originals are kept at DIR.plaintext until you delete them.
 EOF
 }
 
@@ -64,6 +68,13 @@ set_paths() {
 	CIPHER=$VAULT/cipher
 	MOUNT=$PORTAL/files
 	CONFIG=$CIPHER/.encfs6.xml
+
+	# An encrypted existing directory is its own mount point.
+	INPLACE=$VAULT/inplace
+	if [ -f "$INPLACE" ]; then
+		PORTAL=$(cat "$INPLACE")
+		MOUNT=$PORTAL
+	fi
 }
 
 is_mounted() {
@@ -133,6 +144,40 @@ init_vault() {
 	echo "$PROGRAM: run 'direnv allow $PORTAL' once to enable automatic unlocking" >&2
 }
 
+encrypt_dir() {
+	require_command encfs
+	[ -d "$PORTAL" ] || die "not a directory: $PORTAL"
+	PORTAL=$(cd "$PORTAL" && pwd -P)
+	case "$(mkdir -p "$STATE_ROOT" && cd "$STATE_ROOT" && pwd -P)/" in
+		"${PORTAL%/}"/*) die "cannot encrypt a directory that contains $STATE_ROOT" ;;
+	esac
+	[ ! -e "$VAULT" ] || die "vault already exists: $NAME"
+	[ ! -e "$PORTAL.plaintext" ] || die "$PORTAL.plaintext already exists"
+
+	umask 077
+	MOUNT=$VAULT/staging
+	mkdir -p "$CIPHER" "$MOUNT"
+
+	echo "$PROGRAM: choose and confirm a password when EncFS prompts" >&2
+	encfs --standard "$CIPHER" "$MOUNT" <"$TTY_DEVICE" || die "EncFS initialization failed"
+
+	if ! { cp -a "$PORTAL/." "$MOUNT/" && diff -r --no-dereference "$PORTAL" "$MOUNT"; }; then
+		unmount_path && rm -rf "$VAULT"
+		die "copy failed; $PORTAL is unchanged"
+	fi
+	unmount_path || die "could not unmount $MOUNT; $PORTAL is unchanged"
+	rmdir "$MOUNT"
+
+	mv "$PORTAL" "$PORTAL.plaintext" || die "could not move $PORTAL"
+	mkdir "$PORTAL"
+	printf '%s\n' "$PORTAL" > "$INPLACE"
+	write_envrc
+
+	echo "$PROGRAM: encrypted $PORTAL" >&2
+	echo "$PROGRAM: run 'direnv allow $PORTAL' once" >&2
+	echo "$PROGRAM: check your files, then delete $PORTAL.plaintext" >&2
+}
+
 unlock_vault() {
 	require_command encfs
 	[ -f "$CONFIG" ] || die "vault is not initialized: $NAME"
@@ -145,7 +190,12 @@ unlock_vault() {
 
 	[ -r "$TTY_DEVICE" ] || die "cannot prompt for the password without an interactive terminal"
 	echo "$PROGRAM: $NAME is locked; enter its EncFS password" >&2
-	encfs "$CIPHER" "$MOUNT" <"$TTY_DEVICE"
+	# An encrypted existing directory holds .envrc, so its mount is not empty.
+	local options=
+	[ ! -f "$INPLACE" ] || options="-- -o nonempty"
+	# Close fd 3: direnv waits for the EncFS daemon if it inherits that pipe.
+	# shellcheck disable=SC2086
+	encfs "$CIPHER" "$MOUNT" $options <"$TTY_DEVICE" 3>&-
 }
 
 lock_vault() {
@@ -181,7 +231,7 @@ case "$COMMAND" in
 		;;
 esac
 
-[ "$#" -ge 2 ] && [ "$#" -le 3 ] || {
+[ "$#" -ge 2 ] && [ "$#" -le 3 ] && { [ "$COMMAND" != encrypt ] || [ "$#" -eq 3 ]; } || {
 	usage >&2
 	exit 2
 }
@@ -191,6 +241,7 @@ set_paths "$@"
 
 case "$COMMAND" in
 	init) init_vault ;;
+	encrypt) encrypt_dir ;;
 	unlock) unlock_vault ;;
 	lock) lock_vault ;;
 	status) status_vault ;;
