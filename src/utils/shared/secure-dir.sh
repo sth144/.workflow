@@ -28,7 +28,7 @@ Its decrypted contents are mounted at PORTAL/files. Nothing is mounted at
 boot, so secure directories start locked after a restart.
 
 "encrypt" converts an existing DIR, which then unlocks at its own path.
-The originals are kept at DIR.plaintext until you delete them.
+The plaintext originals are deleted after the encrypted copy is verified.
 EOF
 }
 
@@ -155,7 +155,6 @@ encrypt_dir() {
 		"${PORTAL%/}"/*) die "cannot encrypt a directory that contains $STATE_ROOT" ;;
 	esac
 	[ ! -e "$VAULT" ] || die "vault already exists: $NAME"
-	[ ! -e "$PORTAL.plaintext" ] || die "$PORTAL.plaintext already exists"
 
 	umask 077
 	MOUNT=$VAULT/staging
@@ -171,13 +170,13 @@ encrypt_dir() {
 	unmount_path || die "could not unmount $MOUNT; $PORTAL is unchanged"
 	rmdir "$MOUNT"
 
-	mv "$PORTAL" "$PORTAL.plaintext" || die "could not move $PORTAL"
-	mkdir "$PORTAL"
 	printf '%s\n' "$PORTAL" > "$INPLACE"
+	# -xdev: never delete through a file system mounted inside the directory.
+	find "$PORTAL" -xdev -mindepth 1 -delete ||
+		echo "$PROGRAM: warning: some unencrypted files remain in $PORTAL" >&2
 	write_envrc
 
 	echo "$PROGRAM: encrypted $PORTAL" >&2
-	echo "$PROGRAM: check your files, then delete $PORTAL.plaintext" >&2
 }
 
 unlock_vault() {

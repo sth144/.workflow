@@ -26,8 +26,8 @@ secure-dir.sh encrypt NAME DIR
 
 `cd DIR` then prompts for the password, and the files appear in `DIR` itself.
 The shell needs the `_secure_dir_reenter` prompt hook (see
-`src/configs/local-ubuntu-pc/.bashrc`). Delete `DIR.plaintext` after you check
-the files.
+`src/configs/local-ubuntu-pc/.bashrc`). `encrypt` deletes the
+originals after it verifies the encrypted copy.
 
 Use `secure-dir.sh lock NAME` to unmount it. Vaults are not mounted by a boot or
 login service, so they return to the locked state after a restart. EncFS and a
