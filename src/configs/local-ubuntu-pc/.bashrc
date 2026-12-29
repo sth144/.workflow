@@ -283,6 +283,9 @@ alias gnome-control-center="env XDG_CURRENT_DESKTOP=GNOME gnome-control-center"
 alias settings="env XDG_CURRENT_DESKTOP=GNOME gnome-control-center"
 alias python=python3
 
+# EncFS encrypted backing storage
+export SECURE_DIR_STATE_ROOT="/mnt/D/Volumes/secure-dir"
+
 if command -v direnv >/dev/null 2>&1; then
   eval "$(direnv hook bash)"
   # secure-dir.sh mounts over the current directory; re-enter it to see the files
